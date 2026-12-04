@@ -5,6 +5,48 @@ RSpec.describe SpecsController, type: :controller do
   delegate :dynamic_scaffold, to: :controller
   describe 'carrierwave_image' do
     render_views
+
+    [
+      ['width only', { preview_max_size: { width: '680px' } }, ' max-width: 680px;'],
+      ['height only', { preview_max_size: { height: '300px' } }, ' max-height: 300px;'],
+      ['width and height', { preview_max_size: { width: '680px', height: '300px' } },
+       ' max-width: 680px;max-height: 300px;'],
+      ['unspecified', {}, '']
+    ].each do |description, options, expected_style|
+      context "with preview_max_size #{description}" do
+        before do
+          controller.class.send(:dynamic_scaffold, Shop) do |c|
+            c.form.item(:carrierwave_image, :image, options.dup)
+          end
+        end
+
+        it 'renders the new form before an image is selected' do
+          get :new, params: { locale: :en }
+
+          expect(response).to be_successful
+          preview = Nokogiri::HTML(response.body).at_css('.js-ds-image-preview img')
+          expect(preview['src']).to eq('')
+          expect(preview.parent['style']).to eq("overflow: hidden;#{expected_style}")
+        end
+
+        it 'renders the edit form with the existing image preview' do
+          shop = FactoryBot.create(:shop)
+          File.open(Rails.root.join('..', '..', 'spec', 'fixtures', 'images', '150x150.png')) do |image|
+            shop.update!(image: image)
+          end
+
+          get :edit, params: { locale: :en, id: shop.id }
+
+          expect(response).to be_successful
+          preview = Nokogiri::HTML(response.body).at_css('.js-ds-image-preview img')
+          expect(preview['src']).to eq(shop.image.url)
+          expect(preview.parent['style']).to eq("overflow: hidden;#{expected_style}")
+        ensure
+          shop&.image&.remove!
+        end
+      end
+    end
+
     it 'should display additional elements on the page.' do
       controller.class.send(:dynamic_scaffold, Shop) do |c|
         c.form.item :carrierwave_image, :image
