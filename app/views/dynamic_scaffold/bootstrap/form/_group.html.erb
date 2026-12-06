@@ -1,5 +1,5 @@
 <fieldset class="ds-form-group">
-  <legend class="ds-legend"><%= elem.legend %></legend>
+  <%= elem.render_legend(self) %>
   <% elem.items.each do |item| %>
     <%= render 'dynamic_scaffold/bootstrap/form/row', form: form, elem: item, depth: depth %>
   <% end %>

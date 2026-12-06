@@ -17,6 +17,7 @@ RSpec.describe SpecsController, type: :controller do
     controller.class.send(:dynamic_scaffold, Shop) do |config|
       config.form.item(:text_field, :category_id)
       config.form.group('Details <script>') do |group|
+        group.legend(class: 'custom-legend', id: 'details-legend')
         group.item(:text_field, :name).label('Shop name').default('Default shop').note { 'Name note' }
         group.item(:text_field, :memo)
       end
@@ -45,6 +46,8 @@ RSpec.describe SpecsController, type: :controller do
         %w[shops_name shops_memo]
       )
       expect(document.css('legend script')).to be_empty
+      expect(document.at_css('legend#details-legend')['class'].split).to eq %w[ds-legend custom-legend]
+      expect(document.css('legend').last['class']).to eq 'ds-legend'
       expect(document.at_css('fieldset input[name="shop[name]"]')['value']).to eq(
         action == :new ? 'Default shop' : shop.name
       )
