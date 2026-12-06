@@ -1,6 +1,6 @@
 <%= form_with method: method, model: @record, scope: dynamic_scaffold.model.name.underscore, url: url, local: true, class: 'ds-form' do |form| %>
   <%-dynamic_scaffold.form.elements.each do |elem|-%>
-    <% if elem.is_a?(DynamicScaffold::FormBuilder::Group) %>
+    <% if elem.is_a?(DynamicScaffold::Form::Group) %>
       <fieldset class="ds-form-group">
         <legend class="ds-legend"><%= elem.legend %></legend>
         <% elem.items.each do |item| %>

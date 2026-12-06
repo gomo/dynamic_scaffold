@@ -16,6 +16,7 @@ RSpec.describe DynamicScaffold::FormBuilder do
 
     expect(form.items).to eq [first, grouped, last]
     expect(form.elements).to eq [first, group, last]
+    expect(group).to be_a(DynamicScaffold::Form::Group)
     expect(group.items).to eq [grouped]
     expect(grouped.label).to eq 'Country name'
     expect(grouped.notes?).to be true

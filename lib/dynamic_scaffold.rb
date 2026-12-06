@@ -26,6 +26,8 @@ module DynamicScaffold
   end
 
   module Form
+    autoload :Group, 'dynamic_scaffold/form/group'
+
     module Item
       autoload :Type,                 'dynamic_scaffold/form/item/type'
       autoload :Base,                 'dynamic_scaffold/form/item/base'

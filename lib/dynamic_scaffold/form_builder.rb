@@ -2,23 +2,6 @@
 
 module DynamicScaffold
   class FormBuilder
-    # A presentation-only container; its items keep the original form scope.
-    class Group
-      attr_reader :legend, :items
-
-      def initialize(legend, &item_builder)
-        @legend = legend
-        @item_builder = item_builder
-        @items = []
-      end
-
-      def item(type, *args, &block)
-        item = @item_builder.call(type, *args, &block)
-        @items << item
-        item
-      end
-    end
-
     attr_accessor :parent_item
 
     def initialize(config)
@@ -49,7 +32,7 @@ module DynamicScaffold
     end
 
     def group(legend)
-      group = Group.new(legend) { |type, *args, &block| build_item(type, *args, &block) }
+      group = Form::Group.new(legend) { |type, *args, &block| build_item(type, *args, &block) }
       @elements << group
       yield group
       group
