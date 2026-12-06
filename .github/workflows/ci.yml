@@ -1,0 +1,59 @@
+name: CI
+
+# Push only: PR creation/updates must not start a second run.
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: RSpec and assets
+    # Evaluate before allocating a runner; ordinary development pushes are skipped.
+    if: >-
+      github.ref == 'refs/heads/master' ||
+      contains(github.event.head_commit.message, '[run ci]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      RAILS_ENV: test
+      DISABLE_SPRING: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install image processing dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y imagemagick libsqlite3-dev libyaml-dev
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          # Reads .ruby-version and the Bundler version from Gemfile.lock.
+          bundler-cache: true
+
+      - name: Configure temporary test database
+        run: echo "DATABASE_URL=sqlite3:${RUNNER_TEMP}/dynamic_scaffold_test.sqlite3" >> "$GITHUB_ENV"
+
+      - name: Prepare a fresh test database
+        run: bundle exec rake db:schema:load
+
+      - name: Run RSpec
+        run: bundle exec rspec
+
+      - name: Compile Bootstrap 4 and 5 stylesheets
+        run: |
+          bundle exec ruby -rsassc <<'RUBY'
+          %w[bootstrap4 bootstrap5].each do |name|
+            path = "app/assets/stylesheets/dynamic_scaffold/#{name}.scss"
+            SassC::Engine.new(File.read(path), filename: path, load_paths: [File.dirname(path)]).render
+            puts "#{name}: SCSS compiled successfully"
+          end
+          RUBY

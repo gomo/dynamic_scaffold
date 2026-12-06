@@ -720,5 +720,31 @@ class ShopController < ApplicationController
 
 Please support both Bootstrap 4/5. Compare the `/en/controls/master/shops` (Bootstrap 4) and `/en/bootstrap5/shops` (Bootstrap 5) sample pages.
 
+### Continuous integration
+
+GitHub Actions runs RSpec and compiles the Bootstrap 4/5 stylesheets on Ubuntu,
+using `.ruby-version` and the dependencies pinned in `Gemfile.lock`. A fresh
+SQLite test database is loaded from the dummy application's schema for each run.
+
+CI is opt-in on development branches:
+
+* A push to `master` runs CI regardless of the commit message.
+* Other branch pushes run CI only when the latest commit message contains `[run ci]`.
+* Creating or updating a PR does not trigger a separate run.
+* Ordinary development pushes leave the job skipped without allocating a runner.
+
+Only add `[run ci]` when CI execution is explicitly requested. If there are no
+changes to commit, use `git commit --allow-empty -m "Run tests [run ci]"` and push.
+Check the actual Actions result for the latest code before reporting CI success.
+Local tests remain required regardless of whether CI runs.
+
+The check is named `RSpec and assets`. GitHub reports skipped jobs as successful,
+so making this a required check alone does not guarantee that tests ran on a
+development branch. Existing branch protection settings are not changed by this
+workflow. The old Travis CI configuration has been removed.
+
+RuboCop is not part of this workflow yet: the existing `.rubocop.yml` uses
+removed or renamed cops and must be updated before it can run.
+
 ## License
 The gem is available as open source under the terms of the [MIT License](http://opensource.org/licenses/MIT).
