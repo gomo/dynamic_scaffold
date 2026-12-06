@@ -34,6 +34,15 @@ RSpec.describe DynamicScaffold::FormBuilder do
     expect(item.render(nil, nil)).to eq 'Custom content'
   end
 
+  it 'configures legend attributes without replacing its text and supports chaining' do
+    group = form.group('Details') { |_fields| }
+
+    expect(group.legend(class: 'custom-legend')).to equal(group)
+    expect(group.legend).to eq 'Details'
+    expect(group.legend('Updated details', class: 'updated-legend')).to equal(group)
+    expect(group.legend).to eq 'Updated details'
+  end
+
   it 'uses default columns for both enumeration and rendering when unconfigured' do
     expect(form.elements).to eq form.items
     expect(form.items.map(&:name)).to eq Country.column_names

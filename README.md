@@ -335,6 +335,7 @@ Use `config.form.group` to display related items inside a `<fieldset>` with a
 ```ruby
 config.form.item(:text_field, :name)
 config.form.group('Publication') do |group|
+  group.legend(class: 'publication-legend')
   group.item(:collection_radio_buttons, :status, Shop.statuses.keys, :itself, :humanize)
        .label('Publication status')
   group.item(:text_area, :memo).note { 'Additional publication details' }
@@ -345,6 +346,11 @@ Ordinary items and groups appear in definition order, and a form can contain
 multiple groups. `group.item` accepts the same arguments and block as
 `config.form.item` and returns the same item object, supporting methods such as
 `.label`, `.note`, and `.default`.
+
+Like `.label(class: '...')` on an item, `group.legend(class: '...')` adds a
+custom class to the legend while preserving `ds-legend` and the group title.
+Other HTML attributes such as `id` and `style` are also supported. To change
+the title as well, use `group.legend('New title', class: '...')`.
 
 Groups only affect presentation: parameter names, defaults, validation errors,
 and saving work as before. `form.items` still lists all items, including grouped
