@@ -13,7 +13,9 @@ DynamicScaffold generates CRUD pages and supports drag-and-drop reordering throu
 * Render forms and lists with Bootstrap 4 or 5. Bootstrap 3 is no longer supported.
 * Customize lists, forms, and controller behavior.
 
-Version 3.1.2 supports Rails 8.0/8.1 and has been tested with Rails 8.1.4 on Ruby 4.0.9, using CarrierWave 3.1.4 in the sample application. Version 3.1.0 was also tested on Ruby 3.4.12. Bootstrap 4/5 are supported; Bootstrap 3 is no longer a supported target.
+Version 3.2.0 supports Rails 8.0/8.1 and has been tested with Rails 8.1.4 on Ruby 4.0.9, using CarrierWave 3.1.4 in the sample application. Version 3.1.0 was also tested on Ruby 3.4.12. Bootstrap 4/5 are supported; Bootstrap 3 is no longer a supported target.
+
+Version 3.2.0 adds `config.form.group` to organize related fields under a legend, with customizable legend HTML attributes. Existing field names, defaults, and validation behavior are preserved.
 
 Version 3.1.2 fixes a `FrozenError` when rendering new/edit forms with `preview_max_size` on a `carrierwave_image` field. Configured maximum preview width and height are preserved.
 
