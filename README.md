@@ -1,17 +1,17 @@
 # DynamicScaffold
-The Scaffold system which dynamically generates CRUD and sort functions.
+DynamicScaffold generates CRUD pages and supports drag-and-drop reordering through a configurable set of shared views.
 
-## Feature
+## Features
 
-* This is generate the pages using same views dynamically.
-* Support the responsive design and touch UI.
-* Support sort and pagination.
-* Support image upload with preview.
-* Support image crop.
-* Support [globalize](https://github.com/globalize/globalize) form fields.
-* Support [cocoon](https://github.com/nathanvda/cocoon).
-* This has the views with the Twitter Bootstrap. Support Bootstrap 4/5. Bootstrap 3 is no longer supported.
-* Customizable and flexible.
+* Generate pages dynamically from shared view templates.
+* Use responsive layouts with touch support.
+* Reorder records and paginate lists.
+* Upload images with previews.
+* Crop uploaded images.
+* Build translated form fields with [globalize](https://github.com/globalize/globalize).
+* Build nested forms with [cocoon](https://github.com/nathanvda/cocoon).
+* Render forms and lists with Bootstrap 4 or 5. Bootstrap 3 is no longer supported.
+* Customize lists, forms, and controller behavior.
 
 Version 3.1.2 supports Rails 8.0/8.1 and has been tested with Rails 8.1.4 on Ruby 4.0.9, using CarrierWave 3.1.4 in the sample application. Version 3.1.0 was also tested on Ruby 3.4.12. Bootstrap 4/5 are supported; Bootstrap 3 is no longer a supported target.
 
@@ -19,20 +19,17 @@ Version 3.1.2 fixes a `FrozenError` when rendering new/edit forms with `preview_
 
 <img src="images/list_with_pager.png">
 
-
 <img src="images/form.png">
-
-
 
 ## Installation
 
 Add this line to your application's Gemfile:
 
 ```ruby
-gem 'dynamic_scaffold', '~> 0.1'
+gem 'dynamic_scaffold', '~> 3.1'
 ```
 
-And then execute:
+Then install the gem:
 ```bash
 $ bundle
 ```
@@ -41,7 +38,7 @@ $ bundle
 
 ### Routes
 
-Please call `dynamic_scaffold_for` method with the resource name.
+Call `dynamic_scaffold_for` with the resource name in your routes file:
 
 ```rb
 # config/routes.rb
@@ -50,27 +47,28 @@ Rails.application.routes.draw do
 end
 ```
 
-This will generate the following routes.
+This generates the standard resource routes, except `show`, plus a collection route for reordering records:
 
 ```
-sort_or_destroy_controls_master_shops PATCH /:locale/controls/master/shops/sort_or_destroy(.:format)     controls/shops#sort_or_destroy
-                controls_master_shops GET   /:locale/controls/master/shops(.:format)                     controls/shops#index
-                                      POST  /:locale/controls/master/shops(.:format)                     controls/shops#create
-             new_controls_master_shop GET   /:locale/controls/master/shops/new(.:format)                 controls/shops#new
-            edit_controls_master_shop GET   /:locale/controls/master/shops/:id/edit(.:format)            controls/shops#edit
-                 controls_master_shop PATCH /:locale/controls/master/shops/:id(.:format)                 controls/shops#update
-                                      PUT   /:locale/controls/master/shops/:id(.:format)                 controls/shops#update
+sort_shops PATCH  /shops/sort(.:format)     shops#sort
+     shops GET    /shops(.:format)          shops#index
+           POST   /shops(.:format)          shops#create
+  new_shop GET    /shops/new(.:format)      shops#new
+ edit_shop GET    /shops/:id/edit(.:format) shops#edit
+      shop PATCH  /shops/:id(.:format)      shops#update
+           PUT    /shops/:id(.:format)      shops#update
+           DELETE /shops/:id(.:format)      shops#destroy
 ```
 
-### Generate controller and views
+### Generate a controller and views
 
-First, you need a model of the target table. If you have not generate it yet, please generate the model.
+Start with a model for the records you want to manage. If you do not have one yet, generate it first:
 
 ```
 rails generate model Shop
 ```
 
-Next, execute the following command for generate the controller and views.
+Then generate the controller and views:
 
 ```
 rails generate dynamic_scaffold shops
@@ -80,7 +78,7 @@ rails generate dynamic_scaffold shops
       create  app/views/shops/new.html.erb
 ```
 
-You can also specify namespaces and the model name if you want.
+You can also specify a namespace and, optionally, an explicit model name:
 
 ```
 rails generate dynamic_scaffold namespace/plural_model
@@ -91,44 +89,45 @@ rails generate dynamic_scaffold namespace/controller Model
 
 ##### content_for
 
-Enclose the `render` of view in `content_for`.
+Use `--content_for` to wrap the generated view content in a `content_for` block:
 
 ```
 rails generate dynamic_scaffold admin/shops --content_for admin_body
 ```
 
 ```erb
-# views/admin/shops/edit.html.erb
-<% content_for :admin_body do%>
+<%# app/views/admin/shops/edit.html.erb %>
+<% content_for :admin_body do %>
   <%= render 'dynamic_scaffold/bootstrap/edit' %>
-<%end%>
+<% end %>
 ```
 
 ##### controller_base
 
-Change the base class of controller.
+Use `--controller_base` to choose the superclass for the generated controller:
 
 ```
 rails generate dynamic_scaffold admin/shops --controller_base Admin::BaseController
 ```
 
-```erb
-# controllers/admin/shops_controller.rb
+```ruby
+# app/controllers/admin/shops_controller.rb
 class Admin::ShopsController < Admin::BaseController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
+  end
+end
 ```
 
+### Set up CSS and JavaScript
 
-### Prepare CSS and Javascript
+Load the DynamicScaffold stylesheet for your Bootstrap version and include the JavaScript assets:
 
-You need to load the files for CSS and Javascript.　Currently, we support Bootstrap 4 and Bootstrap 5.
-
-```sass
-# app/assets/stylesheets/application.scss
-@import 'dynamic_scaffold/bootstrap4'
-# or
-@import 'dynamic_scaffold/bootstrap5'
+```scss
+// app/assets/stylesheets/application.scss
+@import 'dynamic_scaffold/bootstrap4';
+// Or, for Bootstrap 5, use this import instead:
+// @import 'dynamic_scaffold/bootstrap5';
 ```
 
 ```js
@@ -138,172 +137,166 @@ You need to load the files for CSS and Javascript.　Currently, we support Boots
 
 ### Customization
 
-You can customize each items in the block passed as dynamic_scaffold method argument.
+Configure the scaffold in the block passed to `dynamic_scaffold`:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
-    # customize here
-    # `config` is DynamicScaffold::Config
+    # Configure the scaffold here.
+    # `config` is a DynamicScaffold::Config instance.
   end
 end
 ```
 
-#### Customize list
+#### Customize the list
 
-
-You can customize the list through the `DynamicScaffold::Config#list` property.
+Use `config.list` to customize the list:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
-    # Add button and new action to disabled, You can still post to create action.
+    # Hide the Add button and disable the new action. The create action remains available.
     config.list.add_button = false
     # or
-    config.list.add_button do 
-      # This block is called in view scope
-      false if params[:foo] == 1
+    config.list.add_button do
+      # This block runs in the view context.
+      params[:foo] != '1'
     end
 
-    # Edit button and edit action to disabled, You can still post to update action.
+    # Hide the Edit buttons and disable the edit action. The update action remains available.
     config.list.edit_buttons = false
     # or
     config.list.edit_buttons do |record|
-      # This block is called in view scope
-      # You can disable only specific record's button.
-      false if record.id != 1
+      # This block runs in the view context.
+      # Return true to show the button for this record.
+      record.id == 1
     end
 
-    # Destroy button to disabled, You can still post to destroy action.
+    # Hide the Delete buttons. The destroy action remains available.
     config.list.destroy_buttons = false
     # or
     config.list.destroy_buttons do |record|
-      # This block is called in view scope
-      # You can disable only specific record's button.
-      false if record.id != 1
+      # This block runs in the view context.
+      # Return true to show the button for this record.
+      record.id == 1
     end
 
-
-
-    # If you want filtering that can not be handled by `config.scope`, you can use the filter method.
-    # Please note that returning nil will be ignored.
+    # Use filter for queries that cannot be expressed with config.scope.
+    # Return an ActiveRecord::Relation, or nil to keep the original query.
     config.list.filter do |query|
       query.where(parent_id: nil)
     end
 
-    # You can set each title in the list header through title method.
-    # Pass the attribute name,
+    # Set the heading displayed for each record in the list.
+    # Pass an attribute name, or use a block:
     config.list.title(:name)
     # or
     # config.list.title do |record|
     #   record.name
     # end
 
-    # You can add class to list page's each row.
+    # Add a CSS class to each row based on the record.
     config.list.row_class do |record|
       'disabled' unless record.active?
     end
-  
-    # First arg is attribute name of model.
-    # Last hash arg is given to HTML attributes options.
-    # `label` method change the label (I18n model attribute name is default).
+
+    # The first argument is a model attribute name.
+    # The final hash supplies HTML attributes for the list item.
+    # Use label to override the translated model attribute name.
     config.list.item(:id, style: 'width: 80px').label('Number')
     config.list.item :name, style: 'width: 120px'
 
-    # If you want to call a model method, specify the block.
+    # Use a block to customize the displayed value.
     config.list.item :updated_at, style: 'width: 180px' do |rec, name|
-      rec.fdate name, '%Y-%m-%d %H:%M:%S'
+      rec.public_send(name)&.strftime('%Y-%m-%d %H:%M:%S')
     end
 
-    # The first argument can also be omitted, to display item that is not model attribute.
-    # The block is executed in the context of view, so you can call the method of view.
+    # Omit the attribute name to display custom content.
+    # The block runs in the view context, so view helpers are available.
     config.list.item do |rec|
-      link_to "Show #{rec.name}", controls_master_shops_path
+      link_to "Edit #{rec.name}", dynamic_scaffold_path(:edit, id: rec.id)
     end
 
-    # You can hide item by calling the show_only method.
+    # Display an item only when the block returns a truthy value.
     config.list.item(:name).show_only {|rec| rec.foobar? }
   end
 end
 ```
 
-#### Customize form
+#### Customize the form
 
-You can customize the form through the `DynamicScaffold::Config#form` property.
+Use `config.form` to customize the new and edit forms:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
     # config.form.item(type, name, html_attributes)
     # or
     # config.form.item(type, name, options, html_attributes)
     #
-    # You can use form helper methods for type,
+    # Supported Rails form helper types include:
     # text_field, check_box, radio_button, password_field, hidden_field, file_field, text_area, color_field,
     # collection_check_boxes, collection_radio_buttons, collection_select, grouped_collection_select,
     # time_select, date_select, datetime_select, date_field, datetime_local_field, number_field, telephone_field
 
-
-    # Default label is I18n model attribute name.
+    # Labels default to the translated model attribute name.
     config.form.item :text_field, :name
-    # You can specify `label`. You can specify tag attributes for the second argument.
+    # Override the label text and optionally supply HTML attributes.
     config.form.item(:text_field, :name).label('Shop Name', class: 'h3')
-    # You can pass the block and customize the label tag.
+    # Use a block to customize the label markup.
     config.form.item(:text_field, :name).label do |text, depth, attrs|
-      # This block is called in the scope of view, 
-      # So methods and variables that can be used in view are available.
+      # This block runs in the view context.
+      # View helpers and variables are available here.
       tag.div class: 'h3 mb-1' do
-        tag.label text
+        tag.label text, **attrs
       end
     end
 
-    # You can set default value for new action.
+    # Set a default value for the new form.
     config.form.item(:text_field, :name).default('Foo Bar')
-    # default also accept block.
+    # Defaults can also be calculated in a block.
     config.form.item(:text_field, :name).default do
-      Shop.find_by(shop_id: params[:shop_id])
+      Shop.find_by(id: params[:shop_id])&.name
     end
 
-    # If you use hidden_field, the label will also be hidden.
+    # Hidden fields do not display a label by default.
     config.form.item :hidden_field, :id
-    # but if you specify the label explicitly it will be displayed.
+    # An explicitly supplied label is still displayed.
     config.form.item(:hidden_field, :id).label 'ID'
 
-    # Last hash arg is given to HTML attributes.
+    # The final hash supplies HTML attributes for the input.
     config.form.item :text_area, :memo, rows: 8
 
-    # Methods of the collection conform to the [ActionView::Helpers::FormBuilder](https://apidock.com/rails/ActionView/Helpers/FormBuilder) method.
-    config.form.item(:collection_select, 
+    # Collection fields accept the arguments of the corresponding Rails form helper.
+    config.form.item(:collection_select,
       :category_id, Category.all, :id, :name, include_blank: 'Select Category'
     )
     config.form.item(:collection_check_boxes, :state_ids, State.all, :id, :name)
     config.form.item(:collection_radio_buttons, :status, Shop.statuses.map{|k, _v| [k, k.titleize]}, :first, :last)
 
-    # If you want to use parameters to get list, Pass Proc or Lambda to argument. It will be called in view scope.
-    config.form.item(:collection_select, :status, -> { Shop.where(area_id: params[:area_id]) }, :first, :last)
+    # Pass a proc or lambda to evaluate an argument in the view context at render time.
+    config.form.item(:collection_select, :category_id, -> { Category.where(area_id: params[:area_id]) }, :id, :name)
 
-    # If you want to display more free form field, use block.
-    # The block is executed in the context of view, so you can call the method of view.
+    # Use :block to render a custom field.
+    # The block runs in the view context, so view helpers are available.
     config.form.item :block, :free do |form, field|
       content_tag :div, class: 'foobar' do
         form.text_field field.name, class: 'foobar'
       end
     end
 
-    # The label of block method also accepts block.
-    config.form.item(:block, :free).label 'Free Value' do |form, field|
-      content_tag :div, class: 'foobar' do
-        form.text_field field.name, class: 'foobar'
-      end
-    end
+    # Custom fields support labels too. Attach the rendering block to item.
+    config.form.item(:block, :free) do |form, field|
+      form.text_field field.name, class: 'foobar'
+    end.label('Free Value')
 
-    # You can insert HTML before/after the element.
+    # Insert custom HTML before or after an input.
     config.form.item(:file_field, :image).label('Image').insert(:after) do |rec|
       tag.label for: :delete_image do
         concat tag.input type: :checkbox, id: :delete_image, name: 'shop[delete_image]'
@@ -311,17 +304,12 @@ class ShopController < ApplicationController
       end
     end
 
-    # IF You need to permit the new form parameters,  Call config.form.permit_params.
+    # Permit additional parameters submitted by custom inputs.
     config.form.permit_params(:delete_image)
 
-    # You can also add a note to the form field.
+    # Add explanatory text below a field.
     config.form.item(:text_field, :name).note do
-      concat(tag.p do
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, '
-      end)
-      concat(tag.p do
-        'sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
-      end)
+      tag.p 'Enter the name that customers will see.'
     end
   end
 end
@@ -359,68 +347,71 @@ not create nested attributes or add JavaScript behavior.
 
 ##### carrierwave_image
 
-You can add an image uploader with preview to the form. It uses [carrierwave](https://github.com/carrierwaveuploader/carrierwave) to save images and associate with records.
+Use `carrierwave_image` to add an image upload field with a preview. It integrates with [CarrierWave](https://github.com/carrierwaveuploader/carrierwave) to store images associated with your records.
 
-For example, you mount the carrierwave uploader on the `thumb` column of Shop model.
+For example, mount an uploader on the `thumb` attribute of the `Shop` model:
 
 ```rb
 class Shop < ApplicationRecord
   mount_uploader :thumb, ShopThumbUploader
+end
 ```
 
-The controller code is as follows.
+Then configure the field in your controller:
 
 ```rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
-...
     config.form.item(
       :carrierwave_image,
       :thumb,
       preview_max_size: {width: '300px', height: '300px'},
-      removable: false #　If you want to require image, please set removable to false. the default is true.
+      removable: false # Hide the image removal button. Defaults to true.
     )
+  end
+end
 ```
 
-The `carrierwave_image` supports [cropper](https://github.com/fengyuanchen/cropperjs) too. For details, please read [Crop the image](https://github.com/gomo/dynamic_scaffold/wiki/Crop-the-image).
+To require an image, add a validation to your model; `removable: false` only disables the removal control.
 
+The field also supports image cropping with [Cropper.js](https://github.com/fengyuanchen/cropperjs). See [Crop the image](https://github.com/gomo/dynamic_scaffold/wiki/Crop-the-image) for setup instructions.
 
 ##### globalize_fields
 
-We support [globalize](https://github.com/globalize/globalize). Below is the controller code.
+Use `globalize_fields` to edit attributes translated with [Globalize](https://github.com/globalize/globalize):
 
 ```rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
-...
-    c.form
-      # Each language input field specified in the second argument will generate.
+    config.form
+      # Generate an input for each locale in this hash.
       .item(:globalize_fields, { en: 'English', ja: 'Japanese' }, style: 'width: 78px;')
-      # You can specify the type of element to generate to `for` method. it support `:text_field` or `:text_area` for type.
-      # Specify the attribute name in the second argument of the `for` method.
+      # Use for to specify the field type, such as :text_field or :text_area,
+      # followed by the translated attribute name.
       .for(:text_field, :keyword)
+  end
+end
 ```
 
-Setting the model for globalize_fields with validates is [here](https://github.com/gomo/dynamic_scaffold/wiki/Model-setting-for-globalize).
-
+See [Model setting for globalize](https://github.com/gomo/dynamic_scaffold/wiki/Model-setting-for-globalize) for model configuration and validation examples.
 
 ##### cocoon
 
-We support [cocoon](https://github.com/nathanvda/cocoon).
+Use `cocoon` to build nested forms with [Cocoon](https://github.com/nathanvda/cocoon):
 
 ```rb
-  # Build the form of related records in the block.
-  c.form.item(:cocoon, :shop_memos, add_text: 'Add Memo') do |form|
-    # This `form` is a form of the child hierarchy generated by `fields_for`.
+  # Define the fields for associated records.
+  config.form.item(:cocoon, :shop_memos, add_text: 'Add Memo') do |form|
+    # This builder configures the nested fields rendered with fields_for.
     form.item(:hidden_field, :id)
     form.item(:text_field, :title)
     form.item(:text_area, :body)
   end.filter do |records|
-    # If you want to sort the related records, please process in the filter block.
+    # Use filter to control the order of associated records.
 
-    # The records with empty id are first, then in descending order of id
+    # Put unsaved records first, then sort saved records by ID in descending order.
     records.partition do |rec|
       rec.id.nil?
     end.yield_self do |nils, others|
@@ -431,34 +422,33 @@ We support [cocoon](https://github.com/nathanvda/cocoon).
 
 ##### json_object
 
-You can save json object string in a column using each form items and validations.
-Check this [wiki](https://github.com/gomo/dynamic_scaffold/wiki/Handling-json-object-string-column)
+Use `json_object` to edit a JSON object stored as a string in a database column, with individual form fields and validations. See [Handling JSON object string columns](https://github.com/gomo/dynamic_scaffold/wiki/Handling-json-object-string-column) for details.
 
+#### Override actions
 
-#### Overwrite actions
-
-You can pass the block to super in index/create/update actions.
+Override `index`, `create`, or `update` and pass a block to `super` to customize their behavior:
 
 ```rb
 def index
   super do |records|
-    # `records` is ActiveRecord::Relation.
-    # You must return ActiveRecord::Relation instance.
+    # `records` is an ActiveRecord::Relation.
+    # Return an ActiveRecord::Relation, or nil to keep the original relation.
+    records
   end
 end
 
-def update|create
+# The same pattern can be used in create.
+def update
   super do |record|
-    # `record` is a Model.
-    # This block is called before saving.
+    # `record` is the model instance with the submitted attributes assigned.
+    # This block runs before the record is saved.
   end
 end
 ```
 
-
 ### Sorting
 
-You can sort records having integer column for order in the list page.
+To let users reorder records on the list page, add an integer column to store their positions:
 
 ```rb
 class CreateCountries < ActiveRecord::Migration[5.1]
@@ -481,44 +471,47 @@ class CountriesController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Country do |config|
     config.list.sorter sequence: :desc
-    ...
+  end
+end
 ```
 
 <img src="images/sorter.gif">
 
 ### Pagination
 
-You can enable pagination with [kaminari](https://github.com/kaminari/kaminari).
+Enable pagination with [Kaminari](https://github.com/kaminari/kaminari):
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
     config.list.pagination per_page: 20
-    ...
+  end
+end
 ```
 
-The following options are available for the pagination.
+The pagination options and their defaults are:
 
 ```
-window: 0,                # kaminari options
-outer_window: 0,          # kaminari options
-left: 0,                  # kaminari options
-right: 0,                 # kaminari options
-param_name: :page,        # kaminari options
-total_count: true,        # Whether to display total count and active page, like `2/102`.
-end_buttons: true,        # Whether to display buttons to the first and last page.
-neighbor_buttons: true,   # Whether to display buttons to the next and prev page.
-gap_buttons: false,       # Whether to display gap buttons.
-highlight_current: false, # Whether to highlight the current page.
+per_page: 25,             # Records per page.
+window: 0,                # Kaminari option.
+outer_window: 0,          # Kaminari option.
+left: 0,                  # Kaminari option.
+right: 0,                 # Kaminari option.
+param_name: :page,        # Kaminari option.
+total_count: true,        # Show the current page and total number of pages, e.g. 2 / 102.
+end_buttons: true,        # Show links to the first and last pages.
+neighbor_buttons: true,   # Show links to the previous and next pages.
+gap_buttons: false,       # Show gaps between page ranges.
+highlight_current: false, # Highlight the current page.
 ```
 
 ### Scoping
 
-You can scoping for target items by url param.
+Scope the records managed by a scaffold using URL parameters:
 
-For example, you create the Scaffold of users for each role.
+For example, you can manage users separately for each role:
 ```rb
 create_table :users do |t|
   t.string :email, null: false
@@ -527,11 +520,11 @@ create_table :users do |t|
 end
 
 class User < ApplicationRecord
-  enum role: { admin: 1, staff: 2, member: 3 }
+  enum :role, { admin: 1, staff: 2, member: 3 }
 end
 ```
 
-Set the route as follows.
+Define a route that includes the role:
 
 ```rb
 Rails.application.routes.draw do
@@ -540,16 +533,17 @@ end
 ```
 
 ```
-sort_or_destroy_controls_master_users PATCH /:locale/controls/master/users/:role/sort_or_destroy(.:format)  controls/users#sort_or_destroy {:role=>/admin|staff|member/}
-                controls_master_users GET   /:locale/controls/master/users/:role(.:format)                  controls/users#index {:role=>/admin|staff|member/}
-                                      POST  /:locale/controls/master/users/:role(.:format)                  controls/users#create {:role=>/admin|staff|member/}
-             new_controls_master_user GET   /:locale/controls/master/users/:role/new(.:format)              controls/users#new {:role=>/admin|staff|member/}
-            edit_controls_master_user GET   /:locale/controls/master/users/:role/:id/edit(.:format)         controls/users#edit {:role=>/admin|staff|member/}
-                 controls_master_user PATCH /:locale/controls/master/users/:role/:id(.:format)              controls/users#update {:role=>/admin|staff|member/}
-                                      PUT   /:locale/controls/master/users/:role/:id(.:format)              controls/users#update {:role=>/admin|staff|member/}
+sort_users PATCH  /users/:role/sort(.:format)     users#sort
+     users GET    /users/:role(.:format)          users#index
+           POST   /users/:role(.:format)          users#create
+  new_user GET    /users/:role/new(.:format)      users#new
+ edit_user GET    /users/:role/:id/edit(.:format) users#edit
+      user PATCH  /users/:role/:id(.:format)      users#update
+           PUT    /users/:role/:id(.:format)      users#update
+           DELETE /users/:role/:id(.:format)      users#destroy
 ```
 
-For the controller, as follows.
+Then configure the scope in the controller:
 
 ```rb
 # app/controllers/users_controller.rb
@@ -557,23 +551,23 @@ class UsersController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold User do |c|
     c.scope [:role]
-    ...
+  end
+end
 ```
 
-The scope can fix value also.
+Scopes can also contain fixed values:
 
 ```rb
 # app/controllers/users_controller.rb
 class UsersController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold User do |c|
-    c.scope [{role: :admin}]
-    # or if you use only fixed values, you can use Hash
-    c.scope role: :admin
-    ...
+    c.scope [{ role: 'admin' }]
+  end
+end
 ```
 
-By default, the value can not update to a value other than the value specified in the scope( or parameter). This behavior can change with `changeable` option.
+By default, submitted attributes must not conflict with the scope values. Set `changeable: true` to allow a record to move out of the current scope:
 
 ```rb
 # app/controllers/users_controller.rb
@@ -581,12 +575,13 @@ class UsersController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold User do |c|
     c.scope([:role], changeable: true)
-    ...
+  end
+end
 ```
 
-#### Limit count
+#### Limit the number of records
 
-You can specify the maximum count of registrations.
+Use `max_count` to limit how many records can be created within the current scope:
 
 ```rb
 # app/controllers/users_controller.rb
@@ -594,10 +589,11 @@ class UsersController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold User do |c|
     c.max_count 10
-    ...
+  end
+end
 ```
 
-If database support lock, you can lock the table before count.
+Set `lock: true` to apply ActiveRecord locking to the count query. Locking behavior depends on your database:
 
 ```rb
 # app/controllers/users_controller.rb
@@ -605,10 +601,11 @@ class UsersController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold User do |c|
     c.max_count 10, lock: true
-    ...
+  end
+end
 ```
 
-If you want a finer lock control, you can use the block.
+For custom locking, supply a block. It runs inside the create transaction, before the count query:
 
 ```rb
 # app/controllers/users_controller.rb
@@ -618,21 +615,20 @@ class UsersController < ApplicationController
     c.max_count 10 do |record|
       ActiveRecord::Base.connection.execute("...")
     end
-    ...
+  end
+end
 ```
 
-Please note that the count of records is affected by scope and list.filter.
+The count includes only records matched by `scope` and `list.filter`.
 
-### View helper
+### View helpers
 
 #### dynamic_scaffold.title
 
-
-You can set and get the title of the pages.
-
+Read the model name, action title, or full page title through `dynamic_scaffold.title`:
 
 ```erb
-# app/views/your_resources/list.html.erb
+<%# app/views/your_resources/index.html.erb %>
 <%= dynamic_scaffold.title.current.name %>
 <!-- Shop -->
 
@@ -643,40 +639,43 @@ You can set and get the title of the pages.
 <!-- Shop List -->
 ```
 
-You can get another action title through the action name method too.
+Use an action name to retrieve the title for another page:
 
 ```erb
-# app/views/your_resources/list.html.erb
+<%# app/views/your_resources/index.html.erb %>
 <%= dynamic_scaffold.title.new.full %>
 <!-- Create Shop -->
 ```
 
-If you want change from the model name, set `config.title.name`.
+Set `config.title.name` to override the translated model name:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
     config.title.name = 'Model'
-    ...
+  end
+end
 ```
 
-If you want to dynamically set according to url parameters, you can also use block.
+Use a block to calculate the name dynamically, for example from a URL parameter:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
     config.title.name do
-      I18n.t "enum.user.role.#{params[role]}", default: params[role].titleize
+      I18n.t "enum.user.role.#{params[:role]}", default: params[:role].titleize
     end
+  end
+end
 ```
 
 #### dynamic_scaffold_path
 
-You can get the path by specifying the action name. Below is an example of displaying breadcrumbs.
+Call `dynamic_scaffold_path` with an action name to get its path. For example, use it to build breadcrumbs:
 
 ```erb
 <ol class="breadcrumb">
@@ -692,33 +691,33 @@ You can get the path by specifying the action name. Below is an example of displ
 
 #### dynamic_scaffold.vars
 
-You can cache, such as data to be displayed multiple times in a view using `dynamic_scaffold.vars`.
+Use `config.vars` to lazily load and reuse a value within the current request. Access it in views through `dynamic_scaffold.vars`:
 
 ```rb
 # app/controllers/shops_controller.rb
-class ShopController < ApplicationController
+class ShopsController < ApplicationController
   include DynamicScaffold::Controller
   dynamic_scaffold Shop do |config|
-    config.title.vars :shop_type do
+    config.vars :shop_type do
       ShopType.find(params['shop_type_id'])
     end
-    ...
+  end
+end
 ```
 
-```rb
-# in your view
+```erb
+<%# In your view %>
 <%= dynamic_scaffold.vars.shop_type.name %>
 ```
 
-
 ## Contributing
 
-* We use rspec for test.
-* Check code with [rubocop](https://github.com/bbatsov/rubocop).
+* Run the test suite with `bundle exec rspec`.
+* The project includes a [RuboCop](https://github.com/rubocop/rubocop) configuration, but it needs updating before linting can be enabled (see below).
 
-### Development hints.
+### Development hints
 
-Please support both Bootstrap 4/5. Compare the `/en/controls/master/shops` (Bootstrap 4) and `/en/bootstrap5/shops` (Bootstrap 5) sample pages.
+Keep changes compatible with both Bootstrap 4 and 5. Compare the `/en/controls/master/shops` (Bootstrap 4) and `/en/bootstrap5/shops` (Bootstrap 5) sample pages.
 
 ### Continuous integration
 
