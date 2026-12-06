@@ -17,6 +17,8 @@ Version 3.2.0 supports Rails 8.0/8.1 and has been tested with Rails 8.1.4 on Rub
 
 Version 3.2.0 adds `config.form.group` to organize related fields under a legend, with customizable legend HTML attributes. Existing field names, defaults, and validation behavior are preserved.
 
+Version 3.2.1 makes group legends inherit the form's font size so they match field labels when the base font size is customized.
+
 Version 3.1.2 fixes a `FrozenError` when rendering new/edit forms with `preview_max_size` on a `carrierwave_image` field. Configured maximum preview width and height are preserved.
 
 <img src="images/list_with_pager.png">
