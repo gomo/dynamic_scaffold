@@ -327,6 +327,30 @@ class ShopController < ApplicationController
 end
 ```
 
+##### Grouping form items
+
+Use `config.form.group` to display related items inside a `<fieldset>` with a
+`<legend>` on new and edit forms:
+
+```ruby
+config.form.item(:text_field, :name)
+config.form.group('Publication') do |group|
+  group.item(:collection_radio_buttons, :status, Shop.statuses.keys, :itself, :humanize)
+       .label('Publication status')
+  group.item(:text_area, :memo).note { 'Additional publication details' }
+end
+```
+
+Ordinary items and groups appear in definition order, and a form can contain
+multiple groups. `group.item` accepts the same arguments and block as
+`config.form.item` and returns the same item object, supporting methods such as
+`.label`, `.note`, and `.default`.
+
+Groups only affect presentation: parameter names, defaults, validation errors,
+and saving work as before. `form.items` still lists all items, including grouped
+items, while `form.elements` includes group boundaries for rendering. Groups do
+not create nested attributes or add JavaScript behavior.
+
 ##### carrierwave_image
 
 You can add an image uploader with preview to the form. It uses [carrierwave](https://github.com/carrierwaveuploader/carrierwave) to save images and associate with records.

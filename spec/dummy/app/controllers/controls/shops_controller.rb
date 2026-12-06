@@ -54,14 +54,20 @@ module Controls
       c.form.item(:text_area, :memo, rows: 8).label do |text|
         tag.label text, class: 'h1', style: 'color: red'
       end
-      c.form.item(:collection_select,
-                  :category_id, Category.all, :id, :name, include_blank: 'Select Category'
-      )
-      c.form.item(:collection_check_boxes, :state_ids, State.all, :id, :name)
-      c.form.item(:collection_radio_buttons, :status, Shop.statuses.map {|k, _v| [k, k.titleize] }, :first, :last)
-      c.form.item(:date_field, :foo_date, min: '2018-01-01', max: '2018-1-31')
-      c.form.item(:date_select, :bar_date)
-      c.form.item(:datetime_select, :quz_datetime)
+      # Groups only change presentation; fields keep their original parameter names.
+      c.form.group('分類・公開設定') do |group|
+        group.item(:collection_select,
+                   :category_id, Category.all, :id, :name, include_blank: 'Select Category'
+        )
+        group.item(:collection_check_boxes, :state_ids, State.all, :id, :name)
+        group.item(:collection_radio_buttons, :status, Shop.statuses.map {|k, _v| [k, k.titleize] }, :first, :last)
+             .label('公開状態').note { '分類・地域・公開状態をひとつのグループにまとめています。' }
+      end
+      c.form.group('日付・日時') do |group|
+        group.item(:date_field, :foo_date, min: '2018-01-01', max: '2018-1-31')
+        group.item(:date_select, :bar_date)
+        group.item(:datetime_select, :quz_datetime)
+      end
       c.form.item(:cocoon, :shop_memos, add_text: 'Add Memo') do |form|
         form.item(:hidden_field, :id)
         form.item(:text_field, :title).label(style: 'color: red;')

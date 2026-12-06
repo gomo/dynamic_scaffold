@@ -1,6 +1,15 @@
 <%= form_with method: method, model: @record, scope: dynamic_scaffold.model.name.underscore, url: url, local: true, class: 'ds-form' do |form| %>
-  <%-dynamic_scaffold.form.items.each do |elem|-%>
-    <%= render 'dynamic_scaffold/bootstrap/form/row', form: form, elem: elem, depth: 0 %>
+  <%-dynamic_scaffold.form.elements.each do |elem|-%>
+    <% if elem.is_a?(DynamicScaffold::FormBuilder::Group) %>
+      <fieldset class="ds-form-group">
+        <legend class="ds-legend"><%= elem.legend %></legend>
+        <% elem.items.each do |item| %>
+          <%= render 'dynamic_scaffold/bootstrap/form/row', form: form, elem: item, depth: 0 %>
+        <% end %>
+      </fieldset>
+    <% else %>
+      <%= render 'dynamic_scaffold/bootstrap/form/row', form: form, elem: elem, depth: 0 %>
+    <% end %>
   <% end %>
   <div>
     <%= link_to dynamic_scaffold_path(:index, request_queries), class: 'btn btn-outline-secondary btn-default back' do%>
