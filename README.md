@@ -319,6 +319,66 @@ class ShopsController < ApplicationController
 end
 ```
 
+##### Rendering custom form fields with a partial
+
+A `:block` item displays the block's return value. Because the block runs in
+the view context, you can return the HTML from Rails' `render` helper instead
+of building HTML directly in the controller configuration.
+
+For example, in a `UsersController` scaffold for `User`, define a custom field
+for a collection of sales types. This example assumes the application provides
+`SalesType` and a `User#supported_sales_type_ids` association reader and writer:
+
+```ruby
+config.form.item(:block, :supported_sales_type_ids, multiple: true) do |form, field|
+  render 'supported_sales_types', form: form, field: field
+end.label('対応メニュー')
+```
+
+Place the markup in `app/views/users/_supported_sales_types.html.erb`:
+
+```erb
+<%= form.hidden_field(field.name, value: '', multiple: true) %>
+
+<% SalesType.order(:name).each do |sales_type| %>
+  <% checkbox_id = "user_supported_sales_type_#{sales_type.id}" %>
+
+  <div>
+    <%= form.check_box(
+      field.name,
+      {
+        id: checkbox_id,
+        multiple: true,
+        include_hidden: false
+      },
+      sales_type.id
+    ) %>
+    <%= label_tag checkbox_id, sales_type.name %>
+  </div>
+<% end %>
+```
+
+The `form` local is the existing scaffold form's builder. Do not add another
+`form_with` in the partial: these inputs are submitted by the original form's
+save button. The `field` local is the configured form item; `field.name` is
+`:supported_sales_type_ids`, so the builder generates inputs for that attribute.
+
+Set `multiple: true` on the `:block` item so DynamicScaffold permits the
+attribute as an array parameter. Also set it on the input helpers to generate
+array-valued input names (`user[supported_sales_type_ids][]`); the item's
+options are not automatically forwarded to helpers inside the block.
+
+The empty hidden field ensures the parameter is submitted even when every
+checkbox is unchecked, allowing the association to be cleared. Each checkbox
+uses `include_hidden: false` because the partial already supplies that shared
+empty value, rather than needing a hidden unchecked value for every checkbox.
+
+You can extend the partial with categories, collapsible sections, or other
+complex markup. Keeping this rendering in ERB makes it easier to maintain than
+assembling HTML inside the controller configuration. To share the partial
+across controllers, use an explicit path such as
+`render 'users/supported_sales_types', form: form, field: field`.
+
 ##### Grouping form items
 
 Use `config.form.group` to display related items inside a `<fieldset>` with a
