@@ -501,11 +501,12 @@ def index
   end
 end
 
-# The same pattern can be used in create.
+# The same pattern can be used in create, without the rollback described below.
 def update
   super do |record|
     # `record` is the model instance with the submitted attributes assigned.
     # This block runs before the record is saved.
+    # If the save fails, database changes made in this block are rolled back.
   end
 end
 ```

@@ -106,25 +106,33 @@ module DynamicScaffold
         [k, @record.public_send(k)]
       end.compact.to_h.with_indifferent_access
 
-      @record.attributes = values
-      dynamic_scaffold.model.transaction do
+      save_failed = false
+      # `requires_new` makes the rollback effective even inside an outer transaction.
+      dynamic_scaffold.model.transaction(requires_new: true) do
+        # Assigning has_many associations (e.g. `shop_ids=`) to a persisted record writes to the database immediately.
+        @record.attributes = values
         yield(@record, prev_values) if block_given?
-        if @record.save
-          redirect_to dynamic_scaffold_path(:index, request_queries)
-        else
-          before_render_form_with_errors(@record)
-          render "#{params[:controller]}/edit"
-        end
+        save_failed = !@record.save
+        raise ::ActiveRecord::Rollback if save_failed
+
+        redirect_to dynamic_scaffold_path(:index, request_queries)
       end
+      return unless save_failed
+
+      # Render after the rollback so that the form does not refer to rolled back rows.
+      before_render_form_with_errors(@record)
+      render "#{params[:controller]}/edit"
     end
 
     def destroy # rubocop:disable Metrics/AbcSize
       # `Destroy` also does not support multiple primary keys too.
       record = find_record(dynamic_scaffold.model.primary_key => params['id'])
       begin
-        dynamic_scaffold.model.transaction do
+        # `requires_new` makes the rollback effective even inside an outer transaction.
+        dynamic_scaffold.model.transaction(requires_new: true) do
           yield(record) if block_given?
-          record.destroy
+          # Restore the associations already destroyed when a callback aborts.
+          raise ::ActiveRecord::Rollback unless record.destroy
         end
       rescue ::ActiveRecord::InvalidForeignKey => e
         flash[:dynamic_scaffold_danger] = I18n.t('dynamic_scaffold.alert.destroy.invalid_foreign_key')
