@@ -19,6 +19,8 @@ Version 3.2.0 adds `config.form.group` to organize related fields under a legend
 
 Version 3.2.1 makes group legends inherit the form's font size so they match field labels when the base font size is customized.
 
+Version 3.2.2 rolls back all database changes when `create`, `update`, or `destroy` fails. Previously, association changes could remain after a validation error or a refused deletion. Changes made in blocks passed to these actions are also rolled back on failure.
+
 Version 3.1.2 fixes a `FrozenError` when rendering new/edit forms with `preview_max_size` on a `carrierwave_image` field. Configured maximum preview width and height are preserved.
 
 <img src="images/list_with_pager.png">
