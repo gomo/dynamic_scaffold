@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DynamicScaffold
-  module Controller # rubocop:disable Metrics/ModuleLength
+  module Controller
     extend ActiveSupport::Concern
     include ControllerUtilities
 
@@ -72,19 +72,13 @@ module DynamicScaffold
       @record = dynamic_scaffold.model.new
       @record.attributes = update_values
       bind_sorter_value(@record) if dynamic_scaffold.list.sorter
-      dynamic_scaffold.model.transaction do
+      save_or_render_form(:new) do
         check_max_count!
         yield(@record) if block_given?
-        if @record.save
-          redirect_to dynamic_scaffold_path(:index, request_queries)
-        else
-          before_render_form_with_errors(@record)
-          render "#{params[:controller]}/new"
-        end
       end
     end
 
-    def update # rubocop:disable Metrics/AbcSize, Metrics/MethodLength, Metrics/PerceivedComplexity
+    def update # rubocop:disable Metrics/AbcSize
       values = update_values
       @record = find_record(dynamic_scaffold.model.primary_key => params['id'])
       datetime_select_keys = []
@@ -106,22 +100,11 @@ module DynamicScaffold
         [k, @record.public_send(k)]
       end.compact.to_h.with_indifferent_access
 
-      save_failed = false
-      # `requires_new` makes the rollback effective even inside an outer transaction.
-      dynamic_scaffold.model.transaction(requires_new: true) do
+      save_or_render_form(:edit) do
         # Assigning has_many associations (e.g. `shop_ids=`) to a persisted record writes to the database immediately.
         @record.attributes = values
         yield(@record, prev_values) if block_given?
-        save_failed = !@record.save
-        raise ::ActiveRecord::Rollback if save_failed
-
-        redirect_to dynamic_scaffold_path(:index, request_queries)
       end
-      return unless save_failed
-
-      # Render after the rollback so that the form does not refer to rolled back rows.
-      before_render_form_with_errors(@record)
-      render "#{params[:controller]}/edit"
     end
 
     def destroy # rubocop:disable Metrics/AbcSize

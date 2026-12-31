@@ -501,7 +501,7 @@ def index
   end
 end
 
-# The same pattern can be used in create, without the rollback described below.
+# The same pattern can be used in create.
 def update
   super do |record|
     # `record` is the model instance with the submitted attributes assigned.

@@ -74,6 +74,10 @@ RSpec.describe SpecsController, type: :controller do
           c.form.item(:text_field, :name)
           c.form.item(:text_field, :memo)
           c.form.item(:collection_check_boxes, :state_ids, State.all, :id, :name)
+          c.form.item :cocoon, :shop_memos do |form|
+            form.item(:hidden_field, :id)
+            form.item(:text_field, :title)
+          end
         end
       end
 
@@ -128,6 +132,9 @@ RSpec.describe SpecsController, type: :controller do
         expect(ShopMemo.count).to eq 0
         # The form must not refer to the rolled back row as an existing one.
         expect(assigns(:record).shop_memos.first).to be_new_record
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css('input[name="shop[shop_memos_attributes][0][title]"]')['value']).to eq 'title'
+        expect(html.at_css('input[name="shop[shop_memos_attributes][0][id]"]')['value']).to be_blank
       end
     end
 

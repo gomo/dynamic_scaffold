@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DynamicScaffold
-  module ControllerUtilities
+  module ControllerUtilities # rubocop:disable Metrics/ModuleLength
     private
 
       # Get the hash of the key and value specified for the scope.
@@ -150,6 +150,25 @@ module DynamicScaffold
 
       def sort_validation_error_title(record)
         "ID: #{record.id}"
+      end
+
+      # Save `@record` after the block and redirect to the list.
+      # If the save fails, roll back everything including the changes made in the block, and render the form.
+      def save_or_render_form(template)
+        save_failed = false
+        # `requires_new` makes the rollback effective even inside an outer transaction.
+        dynamic_scaffold.model.transaction(requires_new: true) do
+          yield
+          save_failed = !@record.save
+          raise ::ActiveRecord::Rollback if save_failed
+
+          redirect_to dynamic_scaffold_path(:index, request_queries)
+        end
+        return unless save_failed
+
+        # Render after the rollback so that the form does not refer to rolled back rows.
+        before_render_form_with_errors(@record)
+        render "#{params[:controller]}/#{template}"
       end
 
       def before_render_form_with_errors(record); end
